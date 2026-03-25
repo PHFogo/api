@@ -33,12 +33,13 @@ server.put("/products/:id", (req, res)=> {
         }
     })
 
-    server.delete("/products/:id", (req,res) =>{
-
-    });
-
     res.json({Status: "OK"})
-
 })
+
+server.delete("/products/:id", (req,res) =>{
+        const id = Number(req.params.id);
+
+        res.json({Status: "OK"})
+    });
 
 module.exports = server;
