@@ -1,6 +1,11 @@
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = process.env.JWT_SECRET || "changeme_secret";
+const _secret = process.env.JWT_SECRET || "changeme_secret";
+if (!process.env.JWT_SECRET) {
+    console.warn("AVISO: JWT_SECRET não definido. Use a variável de ambiente JWT_SECRET em produção.");
+}
+
+const JWT_SECRET = _secret;
 
 function authenticate(req, res, next) {
     const authHeader = req.headers.authorization;

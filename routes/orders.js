@@ -2,9 +2,10 @@ const express = require("express");
 const router = express.Router();
 const { products, carts, orders } = require("../data/store");
 const { authenticate } = require("../middleware/auth");
+const { writeLimiter } = require("../middleware/rateLimiter");
 
-// All order routes require authentication
-router.use(authenticate);
+// All order routes require authentication and rate limiting
+router.use(writeLimiter, authenticate);
 
 // GET /orders - list orders for the current user
 router.get("/", (req, res) => {
@@ -29,6 +30,7 @@ router.post("/", (req, res) => {
     }
 
     const items = [];
+    const productRefs = [];
     for (const item of cart) {
         const product = products.find((p) => p.id === item.productId);
         if (!product) {
@@ -39,6 +41,7 @@ router.post("/", (req, res) => {
                 .status(400)
                 .json({ error: `Estoque insuficiente para o produto: ${product.name}` });
         }
+        productRefs.push({ product, quantity: item.quantity });
         items.push({
             productId: product.id,
             name: product.name,
@@ -48,15 +51,14 @@ router.post("/", (req, res) => {
         });
     }
 
-    // Deduct stock
-    items.forEach((item) => {
-        const product = products.find((p) => p.id === item.productId);
-        product.stock -= item.quantity;
+    // Deduct stock using already-resolved product references
+    productRefs.forEach(({ product, quantity }) => {
+        product.stock -= quantity;
     });
 
     const total = items.reduce((sum, i) => sum + i.subtotal, 0);
     const order = {
-        id: orders.length ? orders[orders.length - 1].id + 1 : 1,
+        id: orders.length ? Math.max(...orders.map((o) => o.id)) + 1 : 1,
         userId: req.user.id,
         items,
         total,

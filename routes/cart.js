@@ -2,9 +2,10 @@ const express = require("express");
 const router = express.Router();
 const { products, carts } = require("../data/store");
 const { authenticate } = require("../middleware/auth");
+const { writeLimiter } = require("../middleware/rateLimiter");
 
-// All cart routes require authentication
-router.use(authenticate);
+// All cart routes require authentication and rate limiting
+router.use(writeLimiter, authenticate);
 
 // GET /cart - view current user's cart
 router.get("/", (req, res) => {

@@ -4,9 +4,10 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { users } = require("../data/store");
 const { JWT_SECRET } = require("../middleware/auth");
+const { authLimiter } = require("../middleware/rateLimiter");
 
 // POST /users/register
-router.post("/register", async (req, res) => {
+router.post("/register", authLimiter, async (req, res) => {
     const { name, email, password } = req.body;
     if (!name || !email || !password) {
         return res.status(400).json({ error: "name, email e password são obrigatórios" });
@@ -17,7 +18,7 @@ router.post("/register", async (req, res) => {
 
     const hash = await bcrypt.hash(password, 10);
     const user = {
-        id: users.length ? users[users.length - 1].id + 1 : 1,
+        id: users.length ? Math.max(...users.map((u) => u.id)) + 1 : 1,
         name,
         email,
         password: hash,
@@ -31,7 +32,7 @@ router.post("/register", async (req, res) => {
 });
 
 // POST /users/login
-router.post("/login", async (req, res) => {
+router.post("/login", authLimiter, async (req, res) => {
     const { email, password } = req.body;
     if (!email || !password) {
         return res.status(400).json({ error: "email e password são obrigatórios" });
